@@ -92,11 +92,19 @@ const thinkingLevelMap = (levels: unknown): Partial<Record<ThinkingKey, string>>
 const loadVibeModels = async (
     context: RefreshModelsContext,
 ): Promise<Model<'mistral-conversations'>[]> => {
-    const apiKey = context.credential?.type === 'api_key' ? context.credential.key : undefined;
-    if (!apiKey) return [];
+    // Sign-in stores an OAuth credential and `--api-key` an api key; the catalog
+    // accepts either one as a bearer token.
+    const credential = context.credential;
+    const token =
+        credential?.type === 'api_key'
+            ? credential.key
+            : credential?.type === 'oauth'
+              ? credential.access
+              : undefined;
+    if (!token) return [];
 
     const response = await fetch('https://api.mistral.ai/v1/model-catalog?surface=vibe-code', {
-        headers: { authorization: `Bearer ${apiKey}` },
+        headers: { authorization: `Bearer ${token}` },
         signal: context.signal,
         redirect: 'error',
     });
